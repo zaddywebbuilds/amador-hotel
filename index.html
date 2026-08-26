@@ -312,24 +312,31 @@ button{cursor:pointer;border:none;background:none;font-family:var(--font-sans)}
 @media(max-width:900px){.location-grid{grid-template-columns:1fr}.location-map{height:300px}}
 
 /* ── BOOK CTA ── */
-.book-cta{background:var(--green-dark);position:relative;overflow:hidden}
-.book-cta-bg{position:absolute;inset:0;opacity:.12}
-.book-cta-bg img{width:100%;height:100%;object-fit:cover}
-.book-cta-inner{position:relative;z-index:1;max-width:var(--max-w);margin:0 auto;padding:96px 48px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:48px}
-.book-cta h2{font-family:var(--font-serif);font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;color:var(--white);line-height:1.2;margin-bottom:16px}
-.book-cta p{font-size:1rem;color:rgba(255,255,255,.75);max-width:500px;line-height:1.7}
-.book-cta-actions{display:flex;flex-direction:column;gap:12px;min-width:200px}
+.book-cta{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.book-cta-img{position:relative;overflow:hidden;min-height:480px}
+.book-cta-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
+.book-cta:hover .book-cta-img img{transform:scale(1.04)}
+.book-cta-img-label{position:absolute;top:20px;left:20px;background:var(--green-dark);color:var(--white);font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px}
+.book-cta-content{background:var(--green-dark);padding:72px 56px;display:flex;flex-direction:column;justify-content:center}
+.book-cta-content h2{font-family:var(--font-serif);font-size:clamp(1.8rem,3vw,2.8rem);font-weight:700;color:var(--white);line-height:1.2;margin-bottom:16px}
+.book-cta-content p{font-size:.95rem;color:rgba(255,255,255,.75);line-height:1.75}
+.book-cta-contact{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.book-cta-contact a{color:var(--gold-light);font-size:.9rem}
+.book-cta-contact strong{display:block;color:var(--white);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.book-cta-actions{display:flex;flex-direction:column;gap:12px;margin-top:36px}
 .btn-cta-primary{background:var(--gold);color:var(--dark);padding:16px 32px;font-size:.92rem;font-weight:600;letter-spacing:.04em;text-align:center;border-radius:var(--radius);transition:var(--transition);display:block}
 .btn-cta-primary:hover{background:var(--gold-light)}
 .btn-cta-secondary{border:1px solid rgba(255,255,255,.5);color:var(--white);padding:14px 32px;font-size:.88rem;font-weight:500;text-align:center;border-radius:var(--radius);transition:var(--transition);display:block}
 .btn-cta-secondary:hover{background:rgba(255,255,255,.1);border-color:var(--white)}
-.book-cta-detail{font-size:.75rem;color:rgba(255,255,255,.5);text-align:center;margin-top:8px}
+.book-cta-detail{font-size:.72rem;color:rgba(255,255,255,.45);text-align:center;margin-top:8px}
 @media(max-width:900px){
-  .book-cta-inner{grid-template-columns:1fr;gap:32px}
+  .book-cta{grid-template-columns:1fr}
+  .book-cta-img{min-height:320px}
+  .book-cta-content{padding:56px 32px}
   .book-cta-actions{flex-direction:row;flex-wrap:wrap}
-  .btn-cta-primary,.btn-cta-secondary{flex:1;min-width:160px}
+  .btn-cta-primary,.btn-cta-secondary{flex:1;min-width:150px}
 }
-@media(max-width:580px){.book-cta-inner{padding:64px 24px}}
+@media(max-width:580px){.book-cta-content{padding:48px 24px}}
 
 /* ── FOOTER ── */
 .footer{background:#111;color:rgba(255,255,255,.65)}
@@ -1169,18 +1176,17 @@ button{cursor:pointer;border:none;background:none;font-family:var(--font-sans)}
 
 <!-- Book CTA -->
 <section class="book-cta" id="contact">
-  <div class="book-cta-bg">
-    <img src="images-serenite/amador-hotel-poolside-forest-view.jpg" alt="" aria-hidden="true">
+  <div class="book-cta-img">
+    <img src="images-serenite/amador-hotel-poolside-forest-view.jpg" alt="Amador Hotel outdoor pool with Sierra Nevada pine forest — Pioneer, CA">
+    <div class="book-cta-img-label">Amador Hotel · Pioneer, CA</div>
   </div>
-  <div class="book-cta-inner">
-    <div>
-      <h2>Ready to stay?</h2>
-      <p>Book directly with us for the best rate — no third-party platform fees, no middleman. Call, email, or tap below and we'll take care of the rest.</p>
-      <div style="margin-top:24px;display:flex;gap:24px;flex-wrap:wrap">
-        <div style="color:rgba(255,255,255,.8);font-size:.9rem"><strong style="display:block;color:var(--white);margin-bottom:4px">Phone</strong><a href="tel:+12092953490" style="color:var(--gold-light)">+1 (209) 295-3490</a></div>
-        <div style="color:rgba(255,255,255,.8);font-size:.9rem"><strong style="display:block;color:var(--white);margin-bottom:4px">Email</strong><a href="mailto:info@amadorhotel.com" style="color:var(--gold-light)">info@amadorhotel.com</a></div>
-        <div style="color:rgba(255,255,255,.8);font-size:.9rem"><strong style="display:block;color:var(--white);margin-bottom:4px">Address</strong><span>24144 CA-88, Pioneer, CA 95666</span></div>
-      </div>
+  <div class="book-cta-content">
+    <h2>Ready to stay?</h2>
+    <p>Book directly with us for the best rate — no platform fees, no middleman. Call, email, or tap below.</p>
+    <div class="book-cta-contact">
+      <div><strong>Phone</strong><a href="tel:+12092953490">+1 (209) 295-3490</a></div>
+      <div><strong>Email</strong><a href="mailto:info@amadorhotel.com">info@amadorhotel.com</a></div>
+      <div><strong>Address</strong><span style="color:rgba(255,255,255,.7);font-size:.9rem">24144 CA-88, Pioneer, CA 95666</span></div>
     </div>
     <div class="book-cta-actions">
       <a class="btn-cta-primary" href="https://www.theserenite.com/amador-hotel/" target="_blank" rel="noopener">Book Now</a>
