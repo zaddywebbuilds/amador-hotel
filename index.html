@@ -385,9 +385,34 @@ button{cursor:pointer;border:none;background:none;font-family:var(--font-sans)}
 
 /* ── HIDDEN ── */
 .hidden{display:none !important}
+
+/* ══ SCROLL-WORLD ══ */
+#sw-progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--green-mid),var(--gold));z-index:3000;width:0;pointer-events:none;will-change:width;transition:width .08s linear}
+
+/* Initial states – elements start invisible/transformed */
+.sw-up{opacity:0;transform:translateY(52px)}
+.sw-left{opacity:0;transform:translateX(-60px)}
+.sw-right{opacity:0;transform:translateX(60px)}
+.sw-scale{opacity:0;transform:scale(.86)}
+.sw-clip{clip-path:inset(0 100% 0 0);opacity:0}
+
+/* Revealed state */
+.sw-visible{opacity:1!important;transform:none!important;clip-path:inset(0 0% 0 0)!important}
+
+/* Shared easing for all scroll reveals */
+.sw-up,.sw-left,.sw-right,.sw-scale{transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1)}
+.sw-clip{transition:clip-path .7s cubic-bezier(.22,1,.36,1),opacity .5s ease}
+
+/* Hero content drift as you scroll away */
+.hero-content{will-change:transform,opacity;transition:none}
+.hero-img{will-change:transform;transition:none}
+
+/* Parallax images */
+[data-parallax]{will-change:transform;transition:none}
 </style>
 </head>
 <body>
+<div id="sw-progress" aria-hidden="true"></div>
 
 <!-- WhatsApp Float -->
 <a class="whatsapp-float" href="https://wa.me/12092953490?text=Hi%2C%20I%27d%20like%20to%20book%20a%20room%20at%20Amador%20Hotel" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
@@ -474,7 +499,7 @@ button{cursor:pointer;border:none;background:none;font-family:var(--font-sans)}
   <div class="section-inner">
     <div class="about-grid">
       <div class="about-img-wrap">
-        <img src="images-serenite/AH_Parking_Entrance_c78ea30c.jpg" alt="Hotel entrance with green foliage at Amador Hotel Pioneer CA" loading="lazy">
+        <img src="images-serenite/AH_Parking_Entrance_c78ea30c.jpg" alt="Hotel entrance with green foliage at Amador Hotel Pioneer CA" loading="lazy" data-parallax="0.12">
         <div class="about-img-label">Hotel Entrance</div>
         <div class="about-img-badge"><strong>1848</strong><span>Gold Rush Era</span></div>
       </div>
@@ -1444,16 +1469,134 @@ document.querySelectorAll('.faq-q').forEach(btn => {
   });
 });
 
-// Intersection observer for fade-in
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.style.opacity = 1; e.target.style.transform = 'translateY(0)'; } });
-}, {threshold: 0.1});
-document.querySelectorAll('.room-card, .amenity-card, .review-card, .attraction-card, .attraction-mini, .faq-item').forEach(el => {
-  el.style.opacity = 0;
-  el.style.transform = 'translateY(24px)';
-  el.style.transition = 'opacity .5s ease, transform .5s ease';
-  observer.observe(el);
+
+// ══════════════════════════════
+//  SCROLL-WORLD ENGINE
+// ══════════════════════════════
+
+const swProgress = document.getElementById('sw-progress');
+const heroImg    = document.querySelector('.hero-img');
+const heroContent= document.querySelector('.hero-content');
+const heroH      = document.querySelector('.hero');
+
+// ── 1. SCROLL TICK ──────────────────────────────────────────────────
+let ticking = false;
+function onScroll() {
+  if (!ticking) { requestAnimationFrame(swTick); ticking = true; }
+}
+window.addEventListener('scroll', onScroll, {passive: true});
+
+function swTick() {
+  const y       = window.scrollY;
+  const total   = document.documentElement.scrollHeight - window.innerHeight;
+  const heroBottom = heroH ? heroH.offsetHeight : window.innerHeight;
+
+  // Progress bar
+  swProgress.style.width = (y / total * 100) + '%';
+
+  // Hero parallax + fade-out
+  if (y < heroBottom) {
+    heroImg.style.transform     = `translateY(${y * 0.42}px)`;
+    heroContent.style.transform = `translateY(${y * 0.18}px)`;
+    heroContent.style.opacity   = Math.max(0, 1 - y / (heroBottom * 0.65));
+  }
+
+  // Section image parallax
+  document.querySelectorAll('[data-parallax]').forEach(el => {
+    const rate = parseFloat(el.dataset.parallax) || 0.12;
+    const rect = el.getBoundingClientRect();
+    const mid  = rect.top + rect.height / 2 - window.innerHeight / 2;
+    el.style.transform = `translateY(${mid * rate}px) scale(1.06)`;
+  });
+
+  ticking = false;
+}
+
+// ── 2. STATS COUNTER ────────────────────────────────────────────────
+function animCount(el) {
+  const raw  = el.dataset.count;
+  const num  = parseFloat(raw);
+  const dec  = raw.includes('.') ? raw.split('.')[1].length : 0;
+  const dur  = 1600;
+  let start  = null;
+  const tick = (ts) => {
+    if (!start) start = ts;
+    const p = Math.min((ts - start) / dur, 1);
+    const e = 1 - Math.pow(1 - p, 4); // ease-out-quart
+    el.textContent = dec ? (e * num).toFixed(dec) : Math.floor(e * num);
+    if (p < 1) requestAnimationFrame(tick);
+    else el.textContent = raw;
+  };
+  requestAnimationFrame(tick);
+}
+
+// ── 3. SCROLL-REVEAL OBSERVER ────────────────────────────────────────
+const swObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('sw-visible');
+      // Trigger stat counter
+      if (e.target.dataset.count !== undefined) animCount(e.target);
+      swObs.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.1, rootMargin: '0px 0px -30px 0px'});
+
+function swRegister(selector, cls, staggerGroup) {
+  document.querySelectorAll(selector).forEach((el, i) => {
+    el.classList.add(cls);
+    if (staggerGroup) el.style.transitionDelay = (i % staggerGroup) * 0.08 + 's';
+    swObs.observe(el);
+  });
+}
+
+// Assign reveal classes + register
+swRegister('.section-tag',      'sw-clip',   0);
+swRegister('.section-title',    'sw-up',     0);
+swRegister('.section-divider',  'sw-scale',  0);
+swRegister('.section-lead',     'sw-up',     0);
+swRegister('.room-card',        'sw-up',     4);
+swRegister('.amenity-card',     'sw-scale',  4);
+swRegister('.review-card',      'sw-up',     2);
+swRegister('.attraction-card',  'sw-scale',  4);
+swRegister('.attraction-mini',  'sw-up',     4);
+swRegister('.gallery-item',     'sw-scale',  6);
+swRegister('.faq-item',         'sw-up',     1);
+swRegister('.faq-img-col',      'sw-right',  0);
+swRegister('.about-text',       'sw-right',  0);
+swRegister('.location-info',    'sw-right',  0);
+swRegister('.reviews-aggregate','sw-scale',  0);
+swRegister('.attraction-mini h5','sw-up',   4);
+
+// About image — slide from left
+document.querySelectorAll('.about-img-wrap').forEach(el => {
+  el.classList.add('sw-left'); swObs.observe(el);
 });
+
+// Stats counters — assign data-count and class
+document.querySelectorAll('.stat-value').forEach((el, i) => {
+  const txt = el.textContent.trim().replace(/[^\d.]/g, '');
+  if (txt) {
+    el.dataset.count = txt;
+    el.textContent   = '0';
+  }
+  el.classList.add('sw-up');
+  el.style.transitionDelay = i * 0.1 + 's';
+  swObs.observe(el);
+});
+
+// Book CTA heading
+document.querySelectorAll('.book-cta h2, .book-cta p').forEach((el, i) => {
+  el.classList.add('sw-up');
+  el.style.transitionDelay = i * 0.12 + 's';
+  swObs.observe(el);
+});
+document.querySelectorAll('.book-cta-actions').forEach(el => {
+  el.classList.add('sw-right'); swObs.observe(el);
+});
+
+// Initial tick
+swTick();
 </script>
 </body>
 </html>
